@@ -5,7 +5,7 @@ import { words, symbols } from './words.js';
 const sortedWords = [...words].sort((a, b) => a.length - b.length);
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     // --- Configuration ---
     const DEFAULT_THEME = 'light';
     const GENERATE_LOCALLY = true; // If true, do not send a password; generate on client
@@ -13,10 +13,6 @@ export default {
     const STYLES_VERSION = '5'; // Bump to invalidate client cache of /styles.css
     const MAX_PASSWORD_LENGTH = 32; // Regenerate if password exceeds this length
     const WORD_COUNT = 2; // Default number of words in Default strength passwords
-    const bannedIPs = [
-        "62.31.41.195", "2001:db8::1", "::1","193.117.174.128","193.117.174.129","193.117.174.130","193.117.174.131","193.117.174.132","193.117.174.133","193.117.174.134"
-        // Add the specific IP addresses you want to ban here
-    ];
     const WARNING_MESSAGE = "Warning: This is not an approved tool.";
 
     // --- Request Handling ---
@@ -27,7 +23,9 @@ export default {
     const clientIP = request.headers.get('CF-Connecting-IP') || 'IP_UNKNOWN';
 
     // --- Check if IP is banned ---
-    const isBanned = bannedIPs.includes(clientIP);
+    // The list lives in the BANNED_IPS secret (comma/space separated), never in source or the response.
+    const bannedIPs = String((env && env.BANNED_IPS) || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const isBanned = bannedIPs.includes(clientIP.toLowerCase());
 
     // Determine effective local generation mode via cookie (default to GENERATE_LOCALLY)
     const cookieHeader = request.headers.get('Cookie') || '';
